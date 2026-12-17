@@ -45,9 +45,9 @@ const CONFIG = {
 
   // Title words and their ray colors
   nodes: [
-    { label: "Launch", color: "#000000" },
-    { label: "Get Order", color: "#000000" },
-    { label: "Manage", color: "#000000" },
+    { label: "Launch", color: "#3b8bff" },
+    { label: "Get Order", color: "#3b8bff" },
+    { label: "Manage", color: "#3b8bff" },
   ],
 
   // Traveling ray (lengths are fractions of the line, times in seconds)

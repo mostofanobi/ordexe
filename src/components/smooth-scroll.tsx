@@ -12,6 +12,8 @@ gsap.registerPlugin(ScrollTrigger);
 const DEFAULT_OPTIONS: LenisOptions = {
   lerp: 0.1,
   smoothWheel: true,
+  wheelMultiplier: 0.8,
+  touchMultiplier: 0.8,
   anchors: true,
   stopInertiaOnNavigate: true,
 };

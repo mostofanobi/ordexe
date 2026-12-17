@@ -85,16 +85,16 @@ const CONFIG = {
   heading: "Get started in 4 simple steps",
 
   // Line
-  lineColor: "#111111",
+  lineColor: "#3b8bff",
   trackColor: "#d9dbd3", // light line that sits under the drawn one
   lineWidth: 1.5,
 
   // Dots
   dotSize: 16, // px
-  dotActiveColor: "#111111",
+  dotActiveColor: "#3b8bff",
   dotInactiveFill: "#fafafa", // should match the section background
   dotInactiveBorder: "#c4c7bd",
-  dotRing: "rgba(17, 17, 17, 0.08)",
+  dotRing: "#3b8bff33",
 
   // Where the line sits horizontally
   lineXMobile: 20, // px
@@ -293,8 +293,9 @@ export default function StepsSection() {
 
   return (
     <section
+      id="steps"
       ref={root}
-      className="relative overflow-hidden bg-neutral-50 py-24 text-neutral-900 lg:pb-32 lg:pt-90"
+      className="relative overflow-hidden bg-neutral-50 py-24 lg:pb-32 lg:pt-90"
     >
       <h2 className="px-6 text-center text-5xl font-light tracking-tight lg:text-7xl">
         {CONFIG.heading}

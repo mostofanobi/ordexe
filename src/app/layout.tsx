@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono, Google_Sans } from "next/font/google";
+import { Geist_Mono, Google_Sans } from "next/font/google";
 import SmoothScroll from "@/components/smooth-scroll";
 import "./globals.css";
 
