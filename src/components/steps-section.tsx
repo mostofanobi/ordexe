@@ -25,7 +25,7 @@ type Step = {
   card?: { header: string; rows: StepRow[]; cta: string };
 };
 
-const STEPS: Step[] = [
+export const STEPS: Step[] = [
   {
     title: "Create your account",
     description: "Sign up in under a minute. All you need is an email address.",

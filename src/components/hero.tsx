@@ -1,99 +1,489 @@
-import Link from "next/link";
-import GradientBlinds from "./gradient-blinds";
+"use client";
 
-export default function GlassHero() {
+import { useRef } from "react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { useGSAP } from "@gsap/react";
+
+gsap.registerPlugin(useGSAP, ScrollTrigger);
+
+/* -------------------------------------------------------------------------- */
+/*  CONTENT: edit the steps here                                              */
+/* -------------------------------------------------------------------------- */
+type StepRow = { title: string; meta: string };
+type Step = {
+  title: string; // shown inside the pill
+  description: string;
+  panel: "prompt" | "list" | "card"; // what appears under the pill
+  card?: { header: string; rows: StepRow[]; cta: string };
+};
+
+const STEPS: Step[] = [
+  {
+    title: "Create your account",
+    description: "Sign up in under a minute. All you need is an email address.",
+    panel: "prompt",
+  },
+  {
+    title: "Set up your store",
+    description: "Add your products, prices and photos. Make it look like you.",
+    panel: "list",
+    card: {
+      header: "Products",
+      rows: [
+        { title: "Classic Tee", meta: "$24.00 · 120 in stock" },
+        { title: "Everyday Hoodie", meta: "$58.00 · 64 in stock" },
+        { title: "Canvas Tote", meta: "$18.00 · 200 in stock" },
+      ],
+      cta: "Save products",
+    },
+  },
+  {
+    title: "Launch",
+    description: "Connect payments, pick your link and go live with one click.",
+    panel: "list",
+    card: {
+      header: "Go live",
+      rows: [
+        { title: "Store link", meta: "yourbrand.com" },
+        { title: "Payments", meta: "Connected" },
+        { title: "Delivery", meta: "Standard · 2 to 4 days" },
+      ],
+      cta: "Launch now",
+    },
+  },
+  {
+    title: "Get orders and manage them",
+    description:
+      "Track every order, update its status and keep your customers in the loop.",
+    panel: "card",
+    card: {
+      header: "Orders",
+      rows: [
+        { title: "Order #1042", meta: "Paid · Packing" },
+        { title: "Order #1041", meta: "Shipped · On the way" },
+        { title: "Order #1040", meta: "Delivered" },
+      ],
+      cta: "Open dashboard",
+    },
+  },
+];
+
+/* -------------------------------------------------------------------------- */
+/*  CONFIG: change look and motion here                                       */
+/* -------------------------------------------------------------------------- */
+const CONFIG = {
+  heading: "Get started in 4 simple steps",
+  subheading:
+    "Create your account, set up your store, launch and start managing orders, all from one place.",
+  primaryCta: { label: "Create your account", href: "#" },
+  secondaryCta: { label: "See how it works", href: "#steps" },
+
+  // Background (same as the steps section: bg-neutral-50)
+  background: "#fafafa",
+
+  // Line
+  lineColor: "#3b8bff",
+  trackColor: "#d9dbd3", // light line that sits under the drawn one
+  lineWidth: 1.5,
+
+  // Dots (same as the steps section)
+  dotSize: 16, // px
+  dotActiveColor: "#3b8bff",
+  dotInactiveFill: "#fafafa", // should match the section background
+  dotInactiveBorder: "#c4c7bd",
+  dotRing: "#3b8bff33",
+
+  // Titles
+  titleInactive: "#a3a3a3",
+  titleActive: "#171717",
+
+  // Line shape (desktop): straight, rounded elbow down, straight to the edge
+  desktopBreakpoint: 1024, // px, matches Tailwind's `lg`
+  elbowRadius: 16, // px
+  elbowGap: 16, // px between the elbow and the next dot
+  lineXMobile: 20, // px, vertical line position on mobile
+
+  // Motion
+  startDelay: 0.6, // seconds before the first draw
+  drawDuration: 6, // seconds for the line to fill end to end
+  holdDelay: 1.6, // seconds to rest when full and when empty, then it reverses
+  pauseOffscreen: true,
+};
+
+export default function HeroSteps() {
+  const root = useRef<HTMLElement>(null);
+  const wrap = useRef<HTMLDivElement>(null);
+  const track = useRef<SVGPathElement>(null);
+  const progress = useRef<SVGPathElement>(null);
+
+  useGSAP(
+    () => {
+      const wrapEl = wrap.current!;
+      const trackEl = track.current!;
+      const progressEl = progress.current!;
+      const items = Array.from(
+        wrapEl.querySelectorAll<HTMLElement>(".hero-step"),
+      );
+      const reduceMotion = window.matchMedia(
+        "(prefers-reduced-motion: reduce)",
+      ).matches;
+
+      const geo = {
+        total: 0, // full path length
+        anchors: [] as number[], // path length at each pill's icon
+      };
+
+      /* ---- Build the path from where the pills really are ---- */
+      const buildPath = () => {
+        const wr = wrapEl.getBoundingClientRect();
+        const W = wrapEl.offsetWidth;
+        const dots = items.map(
+          (it) => it.querySelector<HTMLElement>(".hero-dot")!,
+        );
+
+        // The center of each dot is the point the line has to reach
+        const pts = dots.map((el) => {
+          const r = el.getBoundingClientRect();
+          return {
+            x: r.left - wr.left + r.width / 2,
+            y: r.top - wr.top + r.height / 2,
+          };
+        });
+
+        const desktop = W >= CONFIG.desktopBreakpoint;
+        let d: string;
+
+        if (desktop) {
+          const a0 = pts[0];
+          const a1 = pts[1];
+          const r = CONFIG.elbowRadius;
+          const nextLeft = dots[1].getBoundingClientRect().left - wr.left;
+          const bx = nextLeft - CONFIG.elbowGap;
+          d =
+            `M 0 ${a0.y} H ${bx - r} Q ${bx} ${a0.y} ${bx} ${a0.y + r} ` +
+            `V ${a1.y - r} Q ${bx} ${a1.y} ${bx + r} ${a1.y} H ${W}`;
+        } else {
+          const last = pts[pts.length - 1];
+          d = `M ${pts[0].x} 0 V ${last.y}`;
+        }
+
+        trackEl.setAttribute("d", d);
+        progressEl.setAttribute("d", d);
+        geo.total = progressEl.getTotalLength();
+
+        // Sample the path once, then snap each pill to its nearest sample
+        const N = 500;
+        const samples: { x: number; y: number; l: number }[] = [];
+        for (let i = 0; i <= N; i++) {
+          const l = (geo.total * i) / N;
+          const p = progressEl.getPointAtLength(l);
+          samples.push({ x: p.x, y: p.y, l });
+        }
+        geo.anchors = pts.map((a) => {
+          let best = samples[0];
+          let bestD = Infinity;
+          for (const s of samples) {
+            const dist = (s.x - a.x) ** 2 + (s.y - a.y) ** 2;
+            if (dist < bestD) {
+              bestD = dist;
+              best = s;
+            }
+          }
+          return best.l;
+        });
+
+        if (!reduceMotion) {
+          progressEl.style.strokeDasharray = `${geo.total}`;
+        }
+      };
+
+      /* ---- Per-step reveal (dot lights up, title darkens, panel fades in) ---- */
+      const steps = items.map((it) => {
+        const dot = it.querySelector(".hero-dot-inner")!;
+        const title = it.querySelector(".hero-title")!;
+        const panel = it.querySelector(".hero-panel")!;
+
+        gsap.set(dot, {
+          backgroundColor: CONFIG.dotInactiveFill,
+          borderColor: CONFIG.dotInactiveBorder,
+          boxShadow: `0 0 0 0px ${CONFIG.dotRing}`,
+        });
+        gsap.set(title, { color: CONFIG.titleInactive });
+        gsap.set(panel, { autoAlpha: 0, y: 14, filter: "blur(6px)" });
+
+        const tl = gsap.timeline({ paused: true });
+        tl.to(
+          dot,
+          {
+            backgroundColor: CONFIG.dotActiveColor,
+            borderColor: CONFIG.dotActiveColor,
+            boxShadow: `0 0 0 8px ${CONFIG.dotRing}`,
+            scale: 1.15,
+            duration: 0.35,
+            ease: "power2.out",
+          },
+          0,
+        )
+          .to(title, { color: CONFIG.titleActive, duration: 0.35 }, 0)
+          .to(
+            panel,
+            {
+              autoAlpha: 1,
+              y: 0,
+              filter: "blur(0px)",
+              duration: 0.55,
+              ease: "power2.out",
+            },
+            0.12,
+          );
+        return { tl, on: false };
+      });
+
+      /* ---- Drive everything from one number: how far the line has filled ---- */
+      const state = { p: 0 }; // 0 = empty, 1 = full
+
+      const render = () => {
+        const head = state.p * geo.total;
+        progressEl.style.strokeDashoffset = `${geo.total - head}`;
+        steps.forEach((s, i) => {
+          const on = head >= geo.anchors[i] - 0.5;
+          if (on !== s.on) {
+            s.on = on;
+            if (on) s.tl.play();
+            else s.tl.reverse();
+          }
+        });
+      };
+
+      buildPath();
+
+      if (reduceMotion) {
+        // Static: full line, everything visible
+        steps.forEach((s) => s.tl.progress(1));
+      } else {
+        // Fill, hold, then reverse (yoyo), forever
+        const master = gsap.timeline({
+          repeat: -1,
+          yoyo: true,
+          repeatDelay: CONFIG.holdDelay,
+          delay: CONFIG.startDelay,
+        });
+        master.to(state, {
+          p: 1,
+          duration: CONFIG.drawDuration,
+          ease: "none",
+          onUpdate: render,
+        });
+
+        if (CONFIG.pauseOffscreen) {
+          ScrollTrigger.create({
+            trigger: root.current,
+            start: "top bottom",
+            end: "bottom top",
+            onToggle: (self) => master.paused(!self.isActive),
+          });
+        }
+        render();
+      }
+
+      // Rebuild when the layout changes (resize, fonts loading, etc.)
+      const ro = new ResizeObserver(() => {
+        buildPath();
+        render();
+      });
+      ro.observe(wrapEl);
+
+      return () => ro.disconnect();
+    },
+    { scope: root },
+  );
+
   return (
-    <section className="hero-surface relative isolate min-h-[125svh] overflow-hidden px-5 pb-12 pt-14 text-neutral-950 sm:px-8 sm:pt-16 lg:px-12 lg:pt-[8vh]">
-      <GradientBlinds
-        className="pointer-events-none absolute inset-0 -z-10"
-        gradientColors={["#F8B77D", "#F46750", "#596DF2", "#DCE7FF"]}
-        angle={20}
-        blindCount={16}
-        blindMinWidth={60}
-        spotlightRadius={0.5}
-        shine={0.4}
-        relief={0.5}
-        glow={0.4}
-        sway={0.35}
-        hoverTilt={0.6}
-        clickEffect="ripple"
-        noise={0.3}
-        spotlightSoftness={1}
-        spotlightOpacity={1}
-        shineDirection="left"
-        lightColor="#ffffff"
-        speed={1}
-        perspective={0}
-        gradientSpeed={0}
-        distortAmount={0}
-        mirrorGradient={false}
-        mouseDampening={0.15}
-        idle="drift"
-        intro
-        lightMode
-      />
-      <div
-        aria-hidden="true"
-        className="hero-light-rays pointer-events-none absolute inset-0 -z-10"
-      />
-      <div
-        aria-hidden="true"
-        className="hero-light-ribbons pointer-events-none absolute inset-0 -z-10"
-      />
-
-      <div className="relative mx-auto w-full max-w-280">
-        <div className="max-w-170">
-          <p className="inline-flex items-center rounded-full border border-neutral-200/80 bg-white/75 px-3 py-1 text-xs font-medium text-neutral-600 shadow-sm backdrop-blur">
-            Your online store, made simple
-          </p>
-
-          <h1 className="mt-3 max-w-170 text-[clamp(2.25rem,4.3vw,3.75rem)] font-normal leading-[1.02] tracking-[-0.055em]">
-            Your store, ready for WhatsApp orders.
-          </h1>
-
-          <p className="mt-3 max-w-155 text-sm leading-relaxed text-neutral-600 sm:text-base">
-            Build your storefront, manage products, and get orders on WhatsApp.
-          </p>
-
-          <div className="mt-5 flex flex-wrap items-center gap-3">
-            <Link
-              href="/signup"
-              className="rounded-xl bg-neutral-950 px-5 py-2.5 text-sm font-medium text-white shadow-[0_8px_24px_rgba(0,0,0,0.16)] transition hover:-translate-y-0.5 hover:bg-neutral-800"
-            >
-              Start for free
-            </Link>
-            <Link
-              href="#steps"
-              className="rounded-xl border border-neutral-200 bg-white/80 px-5 py-2.5 text-sm font-medium text-neutral-800 shadow-sm backdrop-blur transition hover:-translate-y-0.5 hover:bg-white"
-            >
-              See how it works
-            </Link>
-          </div>
-        </div>
-
-        <div
-          aria-hidden="true"
-          className="relative mx-auto mt-8 h-[clamp(300px,44vw,500px)] w-full max-w-280 sm:mt-10"
+    <section
+      id="hero"
+      ref={root}
+      className="relative flex min-h-svh flex-col overflow-hidden pb-16 pt-10 lg:pb-20 lg:pt-12"
+      style={{ backgroundColor: CONFIG.background }}
+    >
+      {/* Rail: the line sits behind the pills and panels */}
+      <div ref={wrap} className="relative">
+        <svg
+          aria-hidden
+          className="pointer-events-none absolute inset-0 size-full overflow-visible"
+          fill="none"
         >
-          <div className="absolute left-[1%] top-0 h-[82%] w-[82%] overflow-hidden rounded-[22px] border border-white/80 bg-white/40 shadow-[0_28px_90px_rgba(55,58,68,0.16)] backdrop-blur-2xl sm:rounded-[30px]">
-            <div className="flex h-9 items-center gap-1.5 border-b border-white/70 bg-white/35 px-3 backdrop-blur-xl sm:h-11 sm:px-4">
-              <span className="size-2 rounded-full bg-[#ff6b5e]" />
-              <span className="size-2 rounded-full bg-[#f7bd4f]" />
-              <span className="size-2 rounded-full bg-[#53c76b]" />
-            </div>
-            <div className="flex h-[calc(100%-2.25rem)] items-center justify-center bg-white/25 text-xs text-neutral-500 backdrop-blur-xl sm:h-[calc(100%-2.75rem)] sm:text-sm">
-              Desktop dashboard preview
-            </div>
-          </div>
+          <path
+            ref={track}
+            stroke={CONFIG.trackColor}
+            strokeWidth={CONFIG.lineWidth}
+          />
+          <path
+            ref={progress}
+            stroke={CONFIG.lineColor}
+            strokeWidth={CONFIG.lineWidth}
+          />
+        </svg>
 
-          <div className="absolute bottom-0 right-[2%] z-10 h-[72%] w-[clamp(104px,16vw,196px)] overflow-hidden rounded-[28px] border-[5px] border-white/85 bg-white/45 shadow-[0_24px_60px_rgba(25,27,34,0.24)] backdrop-blur-2xl sm:rounded-[34px] sm:border-[6px]">
-            <div className="absolute inset-1 flex items-center justify-center rounded-[22px] border border-white/80 bg-white/35 px-2 text-center text-[10px] leading-tight text-neutral-500 backdrop-blur-xl sm:rounded-[28px] sm:text-xs">
-              Mobile dashboard preview
-            </div>
-            <div className="absolute left-1/2 top-2.25 h-1.75 w-10 -translate-x-1/2 rounded-full bg-neutral-900 sm:top-2.75 sm:h-2 sm:w-12" />
-          </div>
+        <ol className="relative m-0 grid list-none gap-10 p-0 lg:grid-cols-4 lg:gap-8 lg:pl-[8%] lg:pr-[4%]">
+          {STEPS.map((step, i) => (
+            <li
+              key={step.title}
+              className={`hero-step relative pl-14 pr-6 lg:pl-0 lg:pr-0 ${
+                i === 0 ? "lg:mt-0" : "lg:mt-16"
+              }`}
+            >
+              {/* Dot sits on the line. The wrapper positions it, the inner span animates */}
+              <span
+                aria-hidden
+                className="hero-dot absolute left-5 top-4 -translate-x-1/2 -translate-y-1/2 lg:left-2 lg:top-2"
+                style={{ width: CONFIG.dotSize, height: CONFIG.dotSize }}
+              >
+                <span
+                  className="hero-dot-inner block size-full rounded-full border-2"
+                  style={{
+                    backgroundColor: CONFIG.dotInactiveFill,
+                    borderColor: CONFIG.dotInactiveBorder,
+                  }}
+                />
+              </span>
+
+              <h3 className="hero-title text-2xl font-light tracking-tight lg:mt-6 lg:text-[22px] lg:leading-tight">
+                {step.title}
+              </h3>
+
+              {/* Panel that appears when the line reaches this step */}
+              <div className="hero-panel mt-4 w-full max-w-[280px]">
+                <StepPanel step={step} />
+              </div>
+            </li>
+          ))}
+        </ol>
+      </div>
+
+      {/* Heading block */}
+      <div className="mt-auto px-6 pt-24 lg:pl-[8%] lg:pt-40">
+        <h1 className="max-w-3xl text-6xl font-light leading-[0.95] tracking-tight text-neutral-900 lg:text-8xl">
+          {CONFIG.heading}
+        </h1>
+        <p className="mt-8 max-w-md text-lg leading-snug text-neutral-800">
+          {CONFIG.subheading}
+        </p>
+        <div className="mt-8 flex items-center gap-8">
+          <a
+            href={CONFIG.primaryCta.href}
+            className="rounded-lg px-5 py-3 text-sm font-medium text-white"
+            style={{ backgroundColor: CONFIG.lineColor }}
+          >
+            {CONFIG.primaryCta.label}
+          </a>
+          <a
+            href={CONFIG.secondaryCta.href}
+            className="text-sm text-neutral-800"
+          >
+            {CONFIG.secondaryCta.label}
+          </a>
         </div>
       </div>
     </section>
   );
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Panels                                                                    */
+/* -------------------------------------------------------------------------- */
+function StepPanel({ step }: { step: Step }) {
+  if (step.panel === "prompt") {
+    return (
+      <div className="rounded-xl bg-[#fcfbf4] p-3.5 shadow-[0_24px_50px_-14px_rgba(40,40,20,0.3)] ring-1 ring-black/5">
+        <p className="text-[13px] leading-snug text-neutral-800">
+          {step.description}
+        </p>
+        <div className="mt-6 flex justify-end">
+          <span
+            className="grid size-6 place-items-center rounded-md text-white"
+            style={{ backgroundColor: CONFIG.lineColor }}
+          >
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+              <path
+                d="M6 10V2M6 2L2.5 5.5M6 2l3.5 3.5"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </span>
+        </div>
+      </div>
+    );
+  }
+
+  if (step.panel === "list" && step.card) {
+    return (
+      <div>
+        <p className="mb-4 text-[13px] leading-snug text-neutral-700">
+          {step.description}
+        </p>
+        <ul className="m-0 list-none space-y-2.5 p-0 font-mono text-[10.5px] uppercase tracking-wide">
+          {step.card.rows.map((row) => (
+            <li key={row.title} className="flex items-start gap-2">
+              <span
+                className="mt-px grid size-3.5 shrink-0 place-items-center rounded-full"
+                style={{ color: CONFIG.lineColor }}
+              >
+                <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
+                  <path
+                    d="M2 5.2L4.2 7.4 8 2.8"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </span>
+              <span>
+                <span className="block text-neutral-800">{row.title}</span>
+                <span className="block text-neutral-400">{row.meta}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+  }
+
+  if (step.panel === "card" && step.card) {
+    return (
+      <div className="overflow-hidden rounded-2xl bg-[#1c1c1c] text-white shadow-[0_30px_60px_-20px_rgba(0,0,0,0.35)]">
+        <div className="flex items-center gap-1.5 border-b border-white/10 px-4 py-3">
+          <span className="size-2 rounded-full bg-white/20" />
+          <span className="size-2 rounded-full bg-white/20" />
+          <span className="size-2 rounded-full bg-white/20" />
+          <span className="ml-2 text-[10px] text-white/40">
+            {step.card.header}
+          </span>
+        </div>
+        <div className="space-y-2 p-4">
+          {step.card.rows.map((row) => (
+            <div
+              key={row.title}
+              className="flex items-center gap-3 rounded-xl bg-white/5 px-3 py-2.5"
+            >
+              <span className="size-7 shrink-0 rounded-lg bg-white/10" />
+              <div className="min-w-0">
+                <p className="truncate text-xs font-medium">{row.title}</p>
+                <p className="truncate text-[10px] text-white/40">{row.meta}</p>
+              </div>
+            </div>
+          ))}
+          <div className="mt-3 w-full rounded-full bg-white py-2 text-center text-xs font-medium text-black">
+            {step.card.cta}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return null;
 }
