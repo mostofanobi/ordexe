@@ -27,53 +27,47 @@ type Step = {
 
 export const STEPS: Step[] = [
   {
-    title: "Create your account",
-    description: "Sign up in under a minute. All you need is an email address.",
+    title: "Create your store",
+    description:
+      "Set up your online storefront in minutes — pick a name, upload a logo, choose your brand color, and get a shareable link.",
     image: {
-      src: "/images/Step-1.png",
-      alt: "Create a new store screen showing store logo upload, store name, phone, store link, brand color options, and live storefront preview",
+      src: "/images/step-1.png",
+      alt: "",
       width: 1860,
       height: 1424,
     },
   },
   {
-    title: "Set up your store",
-    description: "Add your products, prices and photos. Make it look like you.",
-    card: {
-      header: "Products",
-      rows: [
-        { title: "Classic Tee", meta: "$24.00 · 120 in stock" },
-        { title: "Everyday Hoodie", meta: "$58.00 · 64 in stock" },
-        { title: "Canvas Tote", meta: "$18.00 · 200 in stock" },
-      ],
-      cta: "Save products",
-    },
-  },
-  {
-    title: "Launch",
-    description: "Connect payments, pick your link and go live with one click.",
-    card: {
-      header: "Go live",
-      rows: [
-        { title: "Store link", meta: "yourbrand.com" },
-        { title: "Payments", meta: "Connected" },
-        { title: "Delivery", meta: "Standard · 2 to 4 days" },
-      ],
-      cta: "Launch now",
-    },
-  },
-  {
-    title: "Get orders and manage them",
+    title: "Add products",
     description:
-      "Track every order, update its status and keep your customers in the loop.",
-    card: {
-      header: "Orders",
-      rows: [
-        { title: "Order #1042", meta: "Paid · Packing" },
-        { title: "Order #1041", meta: "Shipped · On the way" },
-        { title: "Order #1040", meta: "Delivered" },
-      ],
-      cta: "Open dashboard",
+      "Add your products with photos, pricing, variants, and categories. Your catalog goes live instantly on your store link.",
+    image: {
+      src: "/images/step-1.png",
+      alt: "",
+      width: 1860,
+      height: 1424,
+    },
+  },
+  {
+    title: "Get orders on WhatsApp",
+    description:
+      "Customers browse your store, add to cart, and place orders. The complete order lands directly in your WhatsApp inbox.",
+    image: {
+      src: "/images/step-1.png",
+      alt: "",
+      width: 1860,
+      height: 1424,
+    },
+  },
+  {
+    title: "Manage your customers",
+    description:
+      "Every customer who orders is saved with their order count and total spent. Message them on WhatsApp in one tap and grow repeat business.",
+    image: {
+      src: "/images/step-1.png",
+      alt: "",
+      width: 1860,
+      height: 1424,
     },
   },
 ];
@@ -85,16 +79,16 @@ const CONFIG = {
   heading: "Get started in 4 simple steps",
 
   // Line
-  lineColor: "#3b8bff",
+  lineColor: "#000000",
   trackColor: "#d9dbd3", // light line that sits under the drawn one
   lineWidth: 1.5,
 
   // Dots
   dotSize: 16, // px
-  dotActiveColor: "#3b8bff",
+  dotActiveColor: "#000000",
   dotInactiveFill: "#fafafa", // should match the section background
   dotInactiveBorder: "#c4c7bd",
-  dotRing: "#3b8bff33",
+  dotRing: "#00000010",
 
   // Where the line sits horizontally
   lineXMobile: 20, // px
@@ -103,16 +97,31 @@ const CONFIG = {
   // Layout
   desktopBreakpoint: 1024, // px, matches Tailwind's `lg`
 
-  // Top curve. Total top space = leadIn + curveHeight.
-  leadIn: 80, // px of straight line right below the heading (desktop)
-  curveHeight: 380, // px, vertical size of the S-curve (desktop)
+  // Top curve: straight drop → round bend → long diagonal → round bend → straight.
+  // The curve is stretched automatically so it ends curveEndGap px above the
+  // FIRST step's dot. It is allowed to run down beside the first image.
+  topSpace: 290, // px between heading and where the first step starts (desktop). Smaller = first step sits closer
+  topSpaceMobile: 190, // same, below the desktop breakpoint
+  leadIn: 0, // px of straight line right below the heading (desktop)
   leadInMobile: 56, // same, below the desktop breakpoint
-  curveHeightMobile: 260,
-  curveRoundness: 0.65, // 0.5 = tighter S, 0.7 = rounder, softer bends
+  curveEndGap: 55, // px of straight vertical line between the end of the curve and the first dot
+  diagonalAngle: 15, // deg below horizontal for the middle straight part. Smaller = flatter, longer sweep
+
+  // Space between steps (image bottom → next image top)
+  stepGap: 220, // px, desktop
+  stepGapMobile: 96, // px, below the desktop breakpoint
 
   // Motion
   headAt: 0.6, // fraction of the viewport height where the tip of the line sits
   smooth: 0.5, // seconds of smoothing on the line, 0 = instant
+
+  // Image "lay down → stand up" reveal (scrubbed with scroll, reverses on scroll up)
+  imageTilt: 78, // deg the image starts laid back (0 = already upright)
+  imagePerspective: 1400, // px, lower = more dramatic 3D
+  imageRise: 90, // px the image starts lower than its final spot
+  imageStart: "top 92%", // when the image's top reaches this viewport height, it starts standing
+  imageEnd: "center 50%", // fully upright when the image's center hits this height
+  imageScrub: 0.8, // seconds of smoothing behind the scroll, higher = floatier
 };
 
 export default function StepsSection() {
@@ -158,10 +167,32 @@ export default function StepsSection() {
         const desktop = w >= CONFIG.desktopBreakpoint;
         const lineX = desktop ? w * CONFIG.lineXDesktop : CONFIG.lineXMobile;
         const y0 = desktop ? CONFIG.leadIn : CONFIG.leadInMobile;
-        const h = desktop ? CONFIG.curveHeight : CONFIG.curveHeightMobile;
-        const k = h * CONFIG.curveRoundness;
+        // curve height follows the first step's position, so it always ends just above it
+        const h = Math.max(120, geo.dotYs[0] - y0 - CONFIG.curveEndGap);
 
-        const d = `M ${w / 2} 0 V ${y0} C ${w / 2} ${y0 + k} ${lineX} ${y0 + h - k} ${lineX} ${y0 + h} V ${endY}`;
+        // Two equal circular bends joined by a straight diagonal.
+        // D/H = horizontal/vertical distance to cover; R is solved so the
+        // bends and the diagonal meet exactly at the start and end points.
+        const cx = w / 2;
+        const D = cx - lineX;
+        const a = Math.min(
+          (CONFIG.diagonalAngle * Math.PI) / 180,
+          Math.atan2(h, D) * 0.85, // keeps R positive when space is tight
+        );
+        const sa = Math.sin(a);
+        const ca = Math.cos(a);
+        const R = Math.max(1, (h * ca - D * sa) / (2 * (1 - sa)));
+        const p1x = cx - R * (1 - sa);
+        const p1y = y0 + R * ca;
+        const p2x = lineX + R * (1 - sa);
+        const p2y = y0 + h - R * ca;
+
+        const d =
+          `M ${cx} 0 V ${y0} ` +
+          `A ${R} ${R} 0 0 1 ${p1x} ${p1y} ` +
+          `L ${p2x} ${p2y} ` +
+          `A ${R} ${R} 0 0 0 ${lineX} ${y0 + h} ` +
+          `V ${endY}`;
 
         trackEl.setAttribute("d", d);
         progressEl.setAttribute("d", d);
@@ -277,6 +308,42 @@ export default function StepsSection() {
         });
 
         instant();
+
+        /* ---- Images: lie back → stand up, tied to scroll ----
+           The trigger is the static wrapper (.step-media), the tween moves the
+           inner element (.step-media-inner), so the trigger never shifts while
+           the image animates. scrub makes it follow the scrollbar both ways. */
+        rows.forEach((row) => {
+          const holder = row.querySelector<HTMLElement>(".step-media");
+          const media = row.querySelector<HTMLElement>(".step-media-inner");
+          if (!holder || !media) return;
+
+          gsap.fromTo(
+            media,
+            {
+              rotateX: CONFIG.imageTilt,
+              y: CONFIG.imageRise,
+              scale: 0.94,
+              opacity: 0,
+              transformPerspective: CONFIG.imagePerspective,
+              transformOrigin: "50% 100%", // hinge on the bottom edge
+            },
+            {
+              rotateX: 0,
+              y: 0,
+              scale: 1,
+              opacity: 1,
+              ease: "power2.out",
+              // opacity should finish early so the stand-up reads as solid
+              scrollTrigger: {
+                trigger: holder,
+                start: CONFIG.imageStart,
+                end: CONFIG.imageEnd,
+                scrub: CONFIG.imageScrub,
+              },
+            },
+          );
+        });
       }
 
       return () => ro.disconnect();
@@ -287,133 +354,105 @@ export default function StepsSection() {
   const cssVars = {
     "--lx": `${CONFIG.lineXMobile}px`,
     "--lx-lg": `${CONFIG.lineXDesktop * 100}%`,
-    "--top-space": `${CONFIG.leadInMobile + CONFIG.curveHeightMobile}px`,
-    "--top-space-lg": `${CONFIG.leadIn + CONFIG.curveHeight}px`,
+    "--top-space": `${CONFIG.topSpaceMobile}px`,
+    "--top-space-lg": `${CONFIG.topSpace}px`,
+    "--row-py": `${CONFIG.stepGapMobile / 2}px`,
+    "--row-py-lg": `${CONFIG.stepGap / 2}px`,
   } as CSSProperties;
 
   return (
     <section
       id="steps"
       ref={root}
-      className="relative overflow-hidden bg-neutral-50 py-24 lg:pb-32 lg:pt-90"
+      className="relative overflow-hidden py-24 lg:pb-32 lg:pt-30 bg-neutral-50"
     >
-      <h2 className="px-6 text-center text-5xl font-light tracking-tight lg:text-7xl">
-        {CONFIG.heading}
-      </h2>
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(55%_40%_at_50%_28%,#00000014,transparent_70%)]"
+      />
 
-      <div ref={wrap} className="relative mt-16" style={cssVars}>
-        {/* Line: light track underneath, dark drawn line on top */}
-        <svg
-          aria-hidden
-          className="pointer-events-none absolute inset-0 size-full"
-          fill="none"
-        >
-          <path
-            ref={track}
-            stroke={CONFIG.trackColor}
-            strokeWidth={CONFIG.lineWidth}
-          />
-          <path
-            ref={progress}
-            stroke={CONFIG.lineColor}
-            strokeWidth={CONFIG.lineWidth}
-          />
-        </svg>
+      <div className="max-w-[120rem] mx-auto">
+        <h2 className="px-6 text-center text-5xl font-light tracking-tight lg:text-7xl">
+          {CONFIG.heading}
+        </h2>
 
-        {/* Space for the top curve */}
-        <div
-          aria-hidden
-          className="h-[var(--top-space)] lg:h-[var(--top-space-lg)]"
-        />
-
-        {STEPS.map((step, i) => (
-          <article
-            key={step.title}
-            className="step-row relative grid min-h-screen items-center gap-10 py-16 pl-[calc(var(--lx)+28px)] pr-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] lg:gap-16 lg:pl-[calc(var(--lx-lg)+56px)] lg:pr-[6%]"
+        <div ref={wrap} className="relative mt-16" style={cssVars}>
+          {/* Line: light track underneath, dark drawn line on top */}
+          <svg
+            aria-hidden
+            className="pointer-events-none absolute inset-0 size-full"
+            fill="none"
           >
-            <div>
-              {/* <p className="mb-4 font-mono text-sm uppercase tracking-widest text-neutral-500">
-                Step {String(i + 1).padStart(2, "0")}
-              </p> */}
+            <path
+              ref={track}
+              stroke={CONFIG.trackColor}
+              strokeWidth={CONFIG.lineWidth}
+            />
+            <path
+              ref={progress}
+              stroke={CONFIG.lineColor}
+              strokeWidth={CONFIG.lineWidth}
+            />
+          </svg>
 
-              {/* The dot lives here, so it is always centered on the title */}
-              <div className="step-title-wrap relative">
-                <span
-                  aria-hidden
-                  className="absolute -left-7 top-1/2 -translate-x-1/2 -translate-y-1/2 lg:-left-14"
-                  style={{ width: CONFIG.dotSize, height: CONFIG.dotSize }}
-                >
+          {/* Space for the top curve */}
+          <div
+            aria-hidden
+            className="h-[var(--top-space)] lg:h-[var(--top-space-lg)]"
+          />
+
+          {STEPS.map((step) => (
+            <article
+              key={step.title}
+              className="step-row relative grid items-center gap-0 py-[var(--row-py)] pl-[calc(var(--lx)+28px)] pr-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] lg:py-[var(--row-py-lg)] lg:pl-[calc(var(--lx-lg)+56px)] lg:pr-[6%]"
+            >
+              <div>
+                {/* The dot lives here, so it is always centered on the title */}
+                <div className="step-title-wrap relative">
                   <span
-                    className="step-dot block size-full rounded-full border-2"
-                    style={{
-                      backgroundColor: CONFIG.dotActiveColor,
-                      borderColor: CONFIG.dotActiveColor,
-                    }}
-                  />
-                </span>
-                <h3 className="text-4xl font-light tracking-tight lg:text-5xl">
-                  {step.title}
-                </h3>
+                    aria-hidden
+                    className="absolute -left-7 top-1/2 -translate-x-1/2 -translate-y-1/2 lg:-left-14"
+                    style={{ width: CONFIG.dotSize, height: CONFIG.dotSize }}
+                  >
+                    <span
+                      className="step-dot block size-full rounded-full border-2"
+                      style={{
+                        backgroundColor: CONFIG.dotActiveColor,
+                        borderColor: CONFIG.dotActiveColor,
+                      }}
+                    />
+                  </span>
+                  <h3 className="text-4xl font-light tracking-tight lg:text-5xl">
+                    {step.title}
+                  </h3>
+                </div>
+
+                <p className="mt-4 max-w-md text-lg text-neutral-500">
+                  {step.description}
+                </p>
               </div>
 
-              <p className="mt-4 max-w-md text-lg text-neutral-500">
-                {step.description}
-              </p>
-            </div>
-
-            <div>
-              {step.image ? (
-                <Image
-                  src={step.image.src}
-                  alt={step.image.alt}
-                  width={step.image.width}
-                  height={step.image.height}
-                  sizes="(min-width: 1024px) 52vw, 100vw"
-                  className="h-auto w-full"
-                />
-              ) : step.card ? (
-                <MockCard {...step.card} />
-              ) : null}
-            </div>
-          </article>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-type StepCard = NonNullable<Step["card"]>;
-
-/* Placeholder visual. Replace with your own screenshot, e.g.
-   <Image src="/step-1.png" alt="..." width={1200} height={800} className="rounded-3xl shadow-xl" /> */
-function MockCard({ header, rows, cta }: StepCard) {
-  return (
-    <div className="overflow-hidden rounded-3xl border border-black/5 bg-[#1c1c1c] text-white shadow-[0_30px_80px_-20px_rgba(0,0,0,0.25)]">
-      <div className="flex items-center gap-2 border-b border-white/10 px-5 py-4">
-        <span className="size-2.5 rounded-full bg-white/20" />
-        <span className="size-2.5 rounded-full bg-white/20" />
-        <span className="size-2.5 rounded-full bg-white/20" />
-        <span className="ml-3 text-xs text-white/40">{header}</span>
-      </div>
-
-      <div className="space-y-3 p-6 lg:p-8">
-        {rows.map((row) => (
-          <div
-            key={row.title}
-            className="flex items-center gap-4 rounded-2xl bg-white/5 px-4 py-4"
-          >
-            <span className="size-10 shrink-0 rounded-xl bg-white/10" />
-            <div className="min-w-0">
-              <p className="truncate text-sm font-medium">{row.title}</p>
-              <p className="truncate text-xs text-white/40">{row.meta}</p>
-            </div>
-          </div>
-        ))}
-
-        <div className="mt-4 w-full rounded-full bg-white py-3 text-center text-sm font-medium text-black">
-          {cta}
+              {/* .step-media is the fixed scroll trigger, .step-media-inner is what tilts */}
+              <div className="step-media mt-10 lg:mt-0">
+                {step.image ? (
+                  <div className="step-media-inner rounded-3xl border border-border bg-neutral-100/90 p-2 shadow-[0_40px_90px_-40px_rgba(20,20,30,.22),0_2px_6px_rgba(0,0,0,.04)] backdrop-blur-md will-change-transform">
+                    <div className="overflow-hidden rounded-2xl border border-border bg-white">
+                      <Image
+                        src={step.image.src}
+                        alt={step.image.alt}
+                        width={step.image.width}
+                        height={step.image.height}
+                        sizes="(min-width: 1024px) 52vw, 100vw"
+                        className="h-auto w-full"
+                      />
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+            </article>
+          ))}
         </div>
       </div>
-    </div>
+    </section>
   );
 }

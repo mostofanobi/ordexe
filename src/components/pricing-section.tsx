@@ -20,7 +20,7 @@ type Plan = {
 
 const CONFIG = {
   label: "Pricing",
-  heading: "Build to Get Hired",
+  heading: "Start Free, Scale Without Limits",
   subheading: "Start free today. Paying yearly saves up to 17%.",
   currency: "৳",
   saveBadge: "Save 17%",
@@ -82,22 +82,25 @@ export default function PricingSection() {
   const period = yearly ? "yearly" : "monthly";
 
   return (
-    <section className="relative overflow-hidden px-4 py-16 lg:py-24">
+    <section
+      id="pricing"
+      className="relative overflow-hidden px-4 py-16 lg:py-24"
+    >
       {/* Soft light in the corner, like the reference */}
       <div
         aria-hidden
         className="pointer-events-none absolute -right-40 -top-40 size-[560px] rounded-full bg-[radial-gradient(circle,rgba(255,255,255,0.28),transparent_65%)] blur-2xl"
       />
 
-      <div className="relative mx-auto max-w-[1100px] rounded-[32px] p-6 sm:p-10 lg:rounded-[44px] lg:p-14">
+      <div className="relative mx-auto max-w-5xl rounded-4xl lg:rounded-[44px]">
         {/* Heading */}
         <div className="text-center">
           <h2 className="mt-5 text-4xl font-light tracking-tight lg:text-6xl">
-            {CONFIG.heading}
+            Start Free <br /> Upgrade Anytime
           </h2>
-          <p className="mt-4 text-base text-neutral-500 lg:text-lg">
+          {/* <p className="mt-4 text-base text-neutral-500 lg:text-lg">
             {CONFIG.subheading}
-          </p>
+          </p> */}
         </div>
 
         {/* Billing toggle */}
@@ -142,7 +145,7 @@ export default function PricingSection() {
         </div>
 
         {/* Plans: gray container, the popular plan sits on a white card */}
-        <div className="mt-10 grid gap-2 rounded-[32px] bg-neutral-100 p-2 md:grid-cols-2">
+        <div className="mt-10 grid gap-2 rounded-4xl bg-neutral-100 p-2 md:grid-cols-2">
           {CONFIG.plans.map((plan) => {
             const price = plan.price[period];
             return (
@@ -180,7 +183,7 @@ export default function PricingSection() {
                   {plan.note[period]}
                 </p>
 
-                <hr className="my-6 border-neutral-200" />
+                <hr className="my-6 border-border" />
 
                 <p className="text-sm font-semibold">{plan.includedTitle}</p>
                 <ul className="mt-4 space-y-3 text-sm text-neutral-700">
@@ -240,12 +243,12 @@ function PlanIcon({ popular }: { popular?: boolean }) {
     return (
       <span
         aria-hidden
-        className="size-10 rounded-full"
-        style={{
-          background:
-            "radial-gradient(circle at 50% 50%, #3b82f6 0%, #a78bfa 45%, #fda4af 75%, #fde68a 100%)",
-        }}
-      />
+        className="grid size-10 place-items-center rounded-xl bg-gradient-to-br from-[#3b8bff] via-[#6366f1] to-[#a855f7] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_8px_20px_-6px_rgba(59,139,255,0.55)]"
+      >
+        <svg viewBox="0 0 24 24" className="size-5" fill="currentColor">
+          <path d="M12 2.5C12.5 8.5 15.5 11.5 21.5 12C15.5 12.5 12.5 15.5 12 21.5C11.5 15.5 8.5 12.5 2.5 12C8.5 11.5 11.5 8.5 12 2.5Z" />
+        </svg>
+      </span>
     );
   }
   return (

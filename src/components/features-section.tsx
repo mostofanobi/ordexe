@@ -457,18 +457,35 @@ export default function FeaturesSection() {
   );
 
   return (
-    <section className="">
+    <section className="relative">
       {/* scroll distance that drives the journey */}
       <div
         ref={track}
         style={{ height: `${(FEATURES.length + 1.5) * 100}svh` }}
       >
-        <div className="sticky top-0 h-svh w-full overflow-hidden hero-surface">
+        <div className="sticky top-0 h-svh w-full overflow-hidden hero-">
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0"
+            style={{
+              backgroundImage: [
+                "linear-gradient(var(--color-grid-major, #dcdfe5) 1px, transparent 1px)",
+                "linear-gradient(90deg, var(--color-grid-major, #dcdfe5) 1px, transparent 1px)",
+                "linear-gradient(var(--color-grid-minor, #ececf0) 1px, transparent 1px)",
+                "linear-gradient(90deg, var(--color-grid-minor, #ececf0) 1px, transparent 1px)",
+              ].join(","),
+              backgroundSize: "80px 80px, 80px 80px, 16px 16px, 16px 16px",
+              backgroundPosition: "center top",
+              // maskImage: "linear-gradient(to bottom, transparent, #000 30%)",
+              // WebkitMaskImage:
+              //   "linear-gradient(to bottom, transparent, #000 30%)",
+            }}
+          />
           <Scene progress={progress} mobile={mobile} />
 
           {/* fade behind the text: left on desktop, bottom on mobile */}
-          <div className="pointer-events-none absolute inset-y-0 left-0 hidden w-1/2 bg-gradient-to-r from-white via-white/60 to-transparent md:block" />
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-white via-white/80 to-transparent md:hidden" />
+          {/* <div className="pointer-events-none absolute inset-y-0 left-0 hidden w-1/2 bg-gradient-to-r from-white via-white/60 to-transparent md:block" />
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-white via-white/80 to-transparent md:hidden" /> */}
 
           {/* text, bottom left */}
           <div className="absolute inset-x-0 bottom-0 px-6 pb-10 md:px-16 md:pb-20">

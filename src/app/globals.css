@@ -3,13 +3,27 @@
 :root {
   --background: #ffffff;
   --foreground: #171717;
+  --border: rgba(0, 0, 0, 0.08);
+  --color-grid-major: rgba(0, 0, 0, 0.06);
+  --color-grid-minor: rgba(0, 0, 0, 0.05);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-border: var(--border);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+}
+
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-border);
+  }
 }
 
 body {
@@ -17,16 +31,40 @@ body {
   color: var(--foreground);
 }
 
+.bg-grid {
+  background-image:
+    linear-gradient(var(--color-grid-major) 1px, transparent 1px),
+    linear-gradient(90deg, var(--color-grid-major) 1px, transparent 1px),
+    linear-gradient(var(--color-grid-minor) 1px, transparent 1px),
+    linear-gradient(90deg, var(--color-grid-minor) 1px, transparent 1px);
+  background-size:
+    100px 100px,
+    100px 100px,
+    25px 25px,
+    25px 25px;
+  background-position: -1px -1px;
+}
+
 .hero-surface {
   background:
-    radial-gradient(ellipse at 68% 42%, rgba(255, 255, 255, 0.94), transparent 49%),
+    radial-gradient(
+      ellipse at 68% 42%,
+      rgba(255, 255, 255, 0.94),
+      transparent 49%
+    ),
     linear-gradient(112deg, #f8f8f6 4%, #f3f3f2 54%, #fafafa 100%);
 }
 
 .hero-light-rays,
 .hero-light-ribbons {
   overflow: hidden;
-  mask-image: linear-gradient(to bottom, transparent 2%, #000 28%, #000 82%, transparent 100%);
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 2%,
+    #000 28%,
+    #000 82%,
+    transparent 100%
+  );
 }
 
 .hero-light-rays::before {
@@ -49,10 +87,34 @@ body {
   position: absolute;
   inset: -30% -24%;
   background:
-    linear-gradient(105deg, transparent 0 42%, rgba(255, 178, 136, 0.2) 46%, rgba(255, 127, 98, 0.74) 49%, rgba(255, 182, 149, 0.25) 52%, transparent 57%),
-    linear-gradient(105deg, transparent 0 49%, rgba(255, 255, 255, 0.54) 52%, transparent 54%),
-    linear-gradient(105deg, transparent 0 54%, rgba(103, 133, 255, 0.18) 58%, rgba(79, 112, 255, 0.72) 61%, rgba(139, 161, 255, 0.24) 64%, transparent 69%),
-    linear-gradient(105deg, transparent 0 63%, rgba(255, 255, 255, 0.5) 66%, transparent 68%);
+    linear-gradient(
+      105deg,
+      transparent 0 42%,
+      rgba(255, 178, 136, 0.2) 46%,
+      rgba(255, 127, 98, 0.74) 49%,
+      rgba(255, 182, 149, 0.25) 52%,
+      transparent 57%
+    ),
+    linear-gradient(
+      105deg,
+      transparent 0 49%,
+      rgba(255, 255, 255, 0.54) 52%,
+      transparent 54%
+    ),
+    linear-gradient(
+      105deg,
+      transparent 0 54%,
+      rgba(103, 133, 255, 0.18) 58%,
+      rgba(79, 112, 255, 0.72) 61%,
+      rgba(139, 161, 255, 0.24) 64%,
+      transparent 69%
+    ),
+    linear-gradient(
+      105deg,
+      transparent 0 63%,
+      rgba(255, 255, 255, 0.5) 66%,
+      transparent 68%
+    );
   filter: blur(13px);
   content: "";
   animation: hero-ribbons-drift 19s ease-in-out infinite alternate;
